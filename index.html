@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚔️ 冒險者猜拳大挑戰 ⚔️</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入奇幻襯線體與清晰無襯線繁體中文字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* 自訂奇幻 RPG 視覺變數與質感樣式 */
+        :root {
+            --bg-abyss: #0b0918;
+            --bg-indigo: #15112b;
+            --parchment-dark: #1d1838;
+            --parchment-card: #251f47;
+            --gold-primary: #d4af37;
+            --gold-bright: #f6d876;
+            --gold-dim: #7c6421;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-abyss);
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(88, 56, 168, 0.22) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(212, 175, 55, 0.14) 0%, transparent 45%),
+                linear-gradient(180deg, #0b0918 0%, #15112b 50%, #0d0a1c 100%);
+            color: #f3efe6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-rpg-title {
+            font-family: 'Noto Serif TC', serif;
+            letter-spacing: 0.04em;
+        }
+
+        /* 奇幻羊皮紙與金屬邊框卡片 */
+        .rpg-panel {
+            background: linear-gradient(145deg, rgba(34, 28, 66, 0.94), rgba(21, 17, 43, 0.97));
+            border: 1.5px solid rgba(212, 175, 55, 0.45);
+            box-shadow: 
+                0 12px 32px rgba(0, 0, 0, 0.65),
+                inset 0 1px 0 rgba(246, 216, 118, 0.2);
+            backdrop-filter: blur(8px);
+        }
+
+        .rpg-subpanel {
+            background: rgba(14, 11, 29, 0.65);
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
+        }
+
+        /* 金色金屬立體按鈕 */
+        .btn-gold {
+            background: linear-gradient(180deg, #f3d06b 0%, #c99b26 55%, #9e7514 100%);
+            color: #191204;
+            border: 1px solid #ffe89e;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+            transition: all 0.18s ease;
+        }
+        .btn-gold:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+            box-shadow: 0 6px 20px rgba(246, 216, 118, 0.5);
+        }
+        .btn-gold:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        /* 出拳指令按鈕 */
+        .btn-action {
+            background: linear-gradient(180deg, #2d2559 0%, #1d173d 100%);
+            border: 1.5px solid rgba(212, 175, 55, 0.5);
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .btn-action:hover:not(:disabled) {
+            border-color: #f6d876;
+            background: linear-gradient(180deg, #3c3175 0%, #261f4f 100%);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(212, 175, 55, 0.28);
+        }
+        .btn-action:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+        .btn-action:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        /* 護盾技能按鈕 */
+        .btn-shield {
+            background: linear-gradient(180deg, #164e63 0%, #0f2f42 100%);
+            border: 1.5px solid #38bdf8;
+            box-shadow: 0 4px 15px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(186, 230, 253, 0.3);
+            transition: all 0.18s ease;
+        }
+        .btn-shield:hover {
+            background: linear-gradient(180deg, #1d637d 0%, #143d54 100%);
+            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.42);
+            transform: translateY(-2px);
+        }
+        .btn-shield.shield-used {
+            background: linear-gradient(180deg, #27273a 0%, #191926 100%);
+            border-color: #52526c;
+            box-shadow: none;
+            color: #9ca3af;
+        }
+
+        /* 護盾啟動時的角色光環 */
+        .shield-aura {
+            box-shadow: 0 0 22px rgba(56, 189, 248, 0.55), inset 0 0 16px rgba(56, 189, 248, 0.25);
+            border-color: #38bdf8 !important;
+        }
+
+        /* 出拳震動與對決動畫 */
+        @keyframes clashShakeLeft {
+            0% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(-10px) rotate(-12deg); }
+            55% { transform: translateX(18px) rotate(14deg) scale(1.12); }
+            80% { transform: translateX(-4px) rotate(-3deg); }
+            100% { transform: translateX(0) rotate(0deg) scale(1); }
+        }
+
+        @keyframes clashShakeRight {
+            0% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(10px) rotate(12deg); }
+            55% { transform: translateX(-18px) rotate(-14deg) scale(1.12); }
+            80% { transform: translateX(4px) rotate(3deg); }
+            100% { transform: translateX(0) rotate(0deg) scale(1); }
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.75) translateY(8px); }
+            70% { opacity: 1; transform: scale(1.05) translateY(-2px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes damageFlash {
+            0%, 100% { background-color: transparent; }
+            35% { background-color: rgba(239, 68, 68, 0.28); }
+        }
+
+        @keyframes shieldBlockFlash {
+            0%, 100% { box-shadow: 0 0 0 rgba(56, 189, 248, 0); }
+            40% { box-shadow: 0 0 36px rgba(56, 189, 248, 0.85); }
+        }
+
+        .anim-clash-left {
+            animation: clashShakeLeft 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .anim-clash-right {
+            animation: clashShakeRight 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .anim-pop {
+            animation: popIn 0.3s ease-out forwards;
+        }
+
+        .anim-damage {
+            animation: damageFlash 0.45s ease-out;
+        }
+
+        .anim-block {
+            animation: shieldBlockFlash 0.55s ease-out;
+        }
+
+        /* 冒險日誌自訂捲軸 */
+        .rpg-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .rpg-scrollbar::-webkit-scrollbar-track {
+            background: rgba(11, 9, 24, 0.6);
+            border-radius: 9999px;
+        }
+        .rpg-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(212, 175, 55, 0.45);
+            border-radius: 9999px;
+        }
+        .rpg-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(246, 216, 118, 0.75);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-950 flex flex-col justify-between">
+
+    <!-- 頂部全域音效控制列 -->
+    <div class="w-full max-w-5xl mx-auto px-4 pt-3 flex justify-end">
+        <button id="btn-sound-toggle" type="button"
+            class="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900/80 border border-amber-500/40 text-amber-200 hover:border-amber-300 transition flex items-center gap-1.5 shadow">
+            <span id="sound-icon">🔊</span>
+            <span id="sound-label">音效：開啟</span>
+        </button>
+    </div>
+
+    <!-- 主容器 -->
+    <main class="w-full max-w-5xl mx-auto px-4 py-4 sm:py-6 flex-grow flex items-center justify-center">
+
+        <!-- =========================================================
+             畫面一：冒險者登入畫面
+             ========================================================= -->
+        <section id="screen-login" class="w-full max-w-lg rpg-panel rounded-2xl p-6 sm:p-9 anim-pop">
+            <div class="text-center mb-7">
+                <div class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-bold tracking-widest mb-3">
+                    FANTASY RPG DUEL
+                </div>
+                <h1 class="font-rpg-title text-2xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 drop-shadow">
+                    ⚔️ 冒險者猜拳大挑戰 ⚔️
+                </h1>
+                <p class="text-slate-300 text-sm mt-2">
+                    踏入命運競技場，以智慧與勇氣擊敗電腦魔王！
+                </p>
+            </div>
+
+            <form id="login-form" class="space-y-5">
+                <!-- 冒險者名字輸入 -->
+                <div>
+                    <label for="input-name" class="block text-sm font-bold text-amber-200 mb-1.5">
+                        🧙‍♂️ 請輸入你的冒險者名字：
+                    </label>
+                    <input id="input-name" type="text" maxlength="16"
+                        placeholder="留空預設為「無名冒險者」"
+                        class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-amber-500/40 text-amber-50 placeholder-slate-500 focus:outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-400/25 transition">
+                </div>
+
+                <!-- 裝備選擇輸入與快捷標籤 -->
+                <div>
+                    <label for="input-equipment" class="block text-sm font-bold text-amber-200 mb-1.5">
+                        🛡️ 請選擇你的裝備：
+                    </label>
+                    <input id="input-equipment" type="text" maxlength="16"
+                        placeholder="輸入裝備名稱，或點擊下方傳說裝備..."
+                        class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-amber-500/40 text-amber-50 placeholder-slate-500 focus:outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-400/25 transition">
+
+                    <!-- 快速選擇裝備按鈕列 -->
+                    <div class="mt-2.5 flex flex-wrap gap-2" id="equipment-presets">
+                        <button type="button" data-equip="聖劍"
+                            class="equip-chip px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-indigo-950/90 border border-amber-500/35 text-amber-200 hover:border-amber-300 hover:bg-indigo-900 transition">
+                            ⚔️ 聖劍
+                        </button>
+                        <button type="button" data-equip="魔法杖"
+                            class="equip-chip px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-indigo-950/90 border border-amber-500/35 text-amber-200 hover:border-amber-300 hover:bg-indigo-900 transition">
+                            🪄 魔法杖
+                        </button>
+                        <button type="button" data-equip="龍鱗盾"
+                            class="equip-chip px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-indigo-950/90 border border-amber-500/35 text-amber-200 hover:border-amber-300 hover:bg-indigo-900 transition">
+                            🛡️ 龍鱗盾
+                        </button>
+                        <button type="button" data-equip="精靈弓"
+                            class="equip-chip px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-indigo-950/90 border border-amber-500/35 text-amber-200 hover:border-amber-300 hover:bg-indigo-900 transition">
+                            🏹 精靈弓
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 開始冒險按鈕 -->
+                <div class="pt-2">
+                    <button type="submit"
+                        class="w-full py-3.5 px-6 rounded-xl btn-gold font-rpg-title text-lg font-black tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+                        <span>⚔️ 開始冒險</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- =========================================================
+             畫面二：冒險對戰主畫面
+             ========================================================= -->
+        <section id="screen-battle" class="hidden w-full space-y-4 anim-pop">
+
+            <!-- 頂部冒險者資訊欄 -->
+            <header class="rpg-panel rounded-2xl p-4 sm:px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div>
+                    <p id="welcome-banner" class="font-rpg-title text-base sm:text-lg font-bold text-amber-200 leading-snug">
+                        歡迎冒險者【無名冒險者】！你的裝備是【聖劍】！
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm font-bold">
+                    <span class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300">
+                        ⭐ 經驗值：<span id="stat-exp">0</span>
+                    </span>
+                    <span class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300">
+                        🏆 總勝場：<span id="stat-total-wins">0</span>
+                    </span>
+                    <span class="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-300">
+                        💀 總敗場：<span id="stat-total-losses">0</span>
+                    </span>
+                </div>
+            </header>
+
+            <!-- 規則提示區 -->
+            <div class="rounded-xl bg-amber-950/35 border border-amber-500/30 px-4 py-2.5 text-xs sm:text-sm text-amber-100/90 flex items-start sm:items-center gap-2">
+                <span class="text-base leading-none mt-0.5 sm:mt-0">📜</span>
+                <p>先獲得 <strong>3 勝</strong>，或讓你的生命值歸零，遊戲就會結束。點擊「<strong>🛡️ 技能（護盾）</strong>」可使用一次護盾。</p>
+            </div>
+
+            <!-- 狀態儀表板（4 欄響應式網格） -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <!-- 當前回合 -->
+                <div class="rpg-panel rounded-xl p-3.5 text-center flex flex-col justify-center">
+                    <span class="text-xs text-slate-400 font-medium mb-1">⏳ 戰鬥進度</span>
+                    <div id="stat-round" class="font-rpg-title text-xl sm:text-2xl font-black text-amber-300">
+                        第 1 回合
+                    </div>
+                </div>
+
+                <!-- 生命值 -->
+                <div id="hp-card" class="rpg-panel rounded-xl p-3.5 text-center flex flex-col justify-center transition">
+                    <span class="text-xs text-slate-400 font-medium mb-1">❤️ 生命值 (<span id="stat-hp-num">3</span>/3)</span>
+                    <div id="stat-hp-hearts" class="text-xl sm:text-2xl tracking-wider select-none">
+                        ❤️❤️❤️
+                    </div>
+                </div>
+
+                <!-- 護盾狀態 -->
+                <div class="rpg-panel rounded-xl p-3.5 text-center flex flex-col justify-center">
+                    <span class="text-xs text-slate-400 font-medium mb-1">🛡️ 護盾狀態</span>
+                    <div>
+                        <span id="stat-shield-badge"
+                            class="inline-block px-3 py-0.5 rounded-full text-sm sm:text-base font-bold bg-sky-500/20 border border-sky-400 text-sky-300">
+                            可用
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 本局比分 -->
+                <div class="rpg-panel rounded-xl p-3.5 text-center flex flex-col justify-center">
+                    <span class="text-xs text-slate-400 font-medium mb-1">⚔️ 本局勝場 (先滿 3 勝)</span>
+                    <div class="flex items-center justify-center gap-2 font-rpg-title text-lg sm:text-xl font-black">
+                        <span class="text-emerald-400">你 <span id="stat-player-wins">0</span></span>
+                        <span class="text-slate-500 text-sm">:</span>
+                        <span class="text-rose-400"><span id="stat-computer-wins">0</span> 電腦</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 主戰鬥區域（左側：對戰舞台 + 操作按鈕；右側：冒險日誌） -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+                <!-- 左側 7 欄：對戰舞台與出拳操作 -->
+                <div class="lg:col-span-7 flex flex-col gap-4">
+
+                    <!-- 對戰舞台區 -->
+                    <div id="battle-stage" class="rpg-panel rounded-2xl p-4 sm:p-6 relative overflow-hidden">
+                        <div class="grid grid-cols-11 items-center gap-2 text-center">
+
+                            <!-- 玩家出拳卡片 -->
+                            <div id="player-stage-card"
+                                class="col-span-5 rpg-subpanel rounded-2xl p-3 sm:p-5 border-2 border-amber-500/35 shield-aura transition-all duration-300">
+                                <div class="text-xs sm:text-sm font-bold text-amber-300 truncate" id="stage-player-name">
+                                    冒險者
+                                </div>
+                                <div class="text-[11px] text-slate-400 truncate mb-2" id="stage-player-equip">
+                                    [裝備]
+                                </div>
+                                <div id="stage-player-icon"
+                                    class="h-20 sm:h-24 flex items-center justify-center text-5xl sm:text-6xl select-none">
+                                    🧙‍♂️
+                                </div>
+                                <div id="stage-player-choice-text"
+                                    class="mt-2 text-xs sm:text-sm font-bold text-amber-100">
+                                    準備出拳
+                                </div>
+                            </div>
+
+                            <!-- 中央 VS 與即時戰果提示 -->
+                            <div class="col-span-1 flex flex-col items-center justify-center">
+                                <span class="font-rpg-title text-base sm:text-xl font-black text-amber-400/90 drop-shadow">
+                                    VS
+                                </span>
+                            </div>
+
+                            <!-- 電腦出拳卡片 -->
+                            <div id="computer-stage-card"
+                                class="col-span-5 rpg-subpanel rounded-2xl p-3 sm:p-5 border-2 border-purple-500/35 transition-all duration-300">
+                                <div class="text-xs sm:text-sm font-bold text-purple-300 truncate">
+                                    🤖 電腦魔王
+                                </div>
+                                <div class="text-[11px] text-slate-400 truncate mb-2">
+                                    [暗影之力]
+                                </div>
+                                <div id="stage-computer-icon"
+                                    class="h-20 sm:h-24 flex items-center justify-center text-5xl sm:text-6xl select-none">
+                                    🤖
+                                </div>
+                                <div id="stage-computer-choice-text"
+                                    class="mt-2 text-xs sm:text-sm font-bold text-purple-100">
+                                    等待挑戰
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 回合結果橫幅 -->
+                        <div class="mt-4 pt-3 border-t border-amber-500/20 text-center min-h-[2.5rem] flex items-center justify-center">
+                            <p id="stage-result-banner" class="text-sm sm:text-base font-bold text-amber-200">
+                                請選擇你的出拳，或先啟動護盾技能！
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 操作按鈕區 -->
+                    <div class="rpg-panel rounded-2xl p-4 sm:p-5 space-y-3">
+                        <div class="text-xs text-slate-400 font-medium flex justify-between items-center">
+                            <span>🎯 選擇本回合行動：</span>
+                            <span class="hidden sm:inline text-slate-500">快捷鍵：[1]剪刀 [2]石頭 [3]布 [S]技能</span>
+                        </div>
+
+                        <!-- 剪刀、石頭、布三顆主要按鈕 -->
+                        <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+                            <button type="button" data-choice="剪刀"
+                                class="choice-btn btn-action rounded-xl py-3.5 sm:py-4 px-2 flex flex-col items-center justify-center gap-1 cursor-pointer">
+                                <span class="text-2xl sm:text-3xl">✌️</span>
+                                <span class="font-bold text-sm sm:text-base text-amber-100">剪刀</span>
+                            </button>
+
+                            <button type="button" data-choice="石頭"
+                                class="choice-btn btn-action rounded-xl py-3.5 sm:py-4 px-2 flex flex-col items-center justify-center gap-1 cursor-pointer">
+                                <span class="text-2xl sm:text-3xl">✊</span>
+                                <span class="font-bold text-sm sm:text-base text-amber-100">石頭</span>
+                            </button>
+
+                            <button type="button" data-choice="布"
+                                class="choice-btn btn-action rounded-xl py-3.5 sm:py-4 px-2 flex flex-col items-center justify-center gap-1 cursor-pointer">
+                                <span class="text-2xl sm:text-3xl">🖐️</span>
+                                <span class="font-bold text-sm sm:text-base text-amber-100">布</span>
+                            </button>
+                        </div>
+
+                        <!-- 使用技能（護盾）按鈕 -->
+                        <button id="btn-skill" type="button"
+                            class="w-full py-3 px-4 rounded-xl btn-shield font-bold text-sm sm:text-base text-sky-100 flex items-center justify-center gap-2 cursor-pointer">
+                            <span>🛡️ 使用技能（護盾）</span>
+                            <span id="btn-skill-sub" class="text-xs px-2 py-0.5 rounded-full bg-sky-950/80 text-sky-300 border border-sky-400/40">
+                                每局可用一次
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 右側 5 欄：冒險日誌（戰鬥紀錄視窗） -->
+                <div class="lg:col-span-5 rpg-panel rounded-2xl p-4 sm:p-5 flex flex-col h-[340px] lg:h-auto">
+                    <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-amber-500/30">
+                        <h2 class="font-rpg-title text-base font-bold text-amber-300 flex items-center gap-1.5">
+                            <span>📖 冒險日誌</span>
+                        </h2>
+                        <span class="text-xs text-slate-400">即時戰鬥紀錄</span>
+                    </div>
+
+                    <div id="adventure-log"
+                        class="rpg-subpanel rounded-xl p-3.5 flex-grow overflow-y-auto rpg-scrollbar space-y-1.5 text-xs sm:text-sm leading-relaxed font-mono">
+                        <!-- 戰鬥訊息將動態插入於此 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             畫面四：最終冒險者紀錄畫面
+             ========================================================= -->
+        <section id="screen-record" class="hidden w-full max-w-lg rpg-panel rounded-2xl p-6 sm:p-9 anim-pop">
+            <div class="text-center mb-6">
+                <div class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-bold tracking-widest mb-2">
+                    ADVENTURER CHRONICLE
+                </div>
+                <h2 class="font-rpg-title text-2xl sm:text-3xl font-black text-amber-300">
+                    📊 冒險者紀錄
+                </h2>
+            </div>
+
+            <div class="rpg-subpanel rounded-2xl p-5 space-y-3.5 text-sm sm:text-base border border-amber-500/35">
+                <div class="flex justify-between items-center pb-2.5 border-b border-slate-700/70">
+                    <span class="text-slate-400">🧙‍♂️ 冒險者</span>
+                    <span id="record-name" class="font-bold text-amber-200">無名冒險者</span>
+                </div>
+                <div class="flex justify-between items-center pb-2.5 border-b border-slate-700/70">
+                    <span class="text-slate-400">🛡️ 裝備</span>
+                    <span id="record-equip" class="font-bold text-amber-200">聖劍</span>
+                </div>
+                <div class="flex justify-between items-center pb-2.5 border-b border-slate-700/70">
+                    <span class="text-slate-400">🏆 勝利場數</span>
+                    <span id="record-wins" class="font-bold text-emerald-400">0</span>
+                </div>
+                <div class="flex justify-between items-center pb-2.5 border-b border-slate-700/70">
+                    <span class="text-slate-400">💀 失敗場數</span>
+                    <span id="record-losses" class="font-bold text-rose-400">0</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400">⭐ 累積經驗值</span>
+                    <span id="record-exp" class="font-black text-lg text-amber-300">0</span>
+                </div>
+            </div>
+
+            <div class="text-center my-6">
+                <p class="font-rpg-title text-lg sm:text-xl font-bold text-amber-200">
+                    感謝遊玩！
+                </p>
+                <p class="text-xs text-slate-400 mt-1">
+                    你的英勇事蹟已銘刻於冒險者公會石碑之上。
+                </p>
+            </div>
+
+            <button id="btn-new-character" type="button"
+                class="w-full py-3.5 px-6 rounded-xl btn-gold font-rpg-title text-base sm:text-lg font-black tracking-wide cursor-pointer">
+                🔄 重新建立角色
+            </button>
+        </section>
+
+    </main>
+
+    <!-- =========================================================
+         畫面三：冒險結算彈窗（Modal）
+         ========================================================= -->
+    <div id="modal-settlement"
+        class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rpg-panel rounded-2xl p-6 sm:p-8 text-center anim-pop border-2 border-amber-400/70">
+            <div id="settlement-icon" class="text-5xl sm:text-6xl mb-3">🏆</div>
+            <h2 class="font-rpg-title text-2xl sm:text-3xl font-black text-amber-300 mb-3">
+                🏆 冒險結算
+            </h2>
+
+            <p id="settlement-message" class="text-base sm:text-lg font-bold text-white mb-2">
+                恭喜【冒險者】，你獲得勝利！
+            </p>
+
+            <div id="settlement-bonus-badge"
+                class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-bold mb-4">
+                🎉 勝利獎勵：經驗值 +30
+            </div>
+
+            <div class="rpg-subpanel rounded-xl p-4 mb-6 space-y-1.5">
+                <div class="text-xs text-slate-400">本局最終比分</div>
+                <div id="settlement-score" class="text-base font-bold text-slate-200">
+                    你 3 勝 : 1 勝 電腦
+                </div>
+                <div class="pt-2 mt-2 border-t border-slate-700/70 text-amber-300 font-bold text-base sm:text-lg">
+                    目前經驗值：<span id="settlement-exp">0</span>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button id="btn-play-again" type="button"
+                    class="w-full py-3.5 px-5 rounded-xl btn-gold font-rpg-title text-base font-black cursor-pointer">
+                    ⚔️ 要再挑戰一次嗎？是 (Y)
+                </button>
+                <button id="btn-end-adventure" type="button"
+                    class="w-full py-3 px-5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-600 text-slate-300 hover:text-white font-bold text-sm transition cursor-pointer">
+                    🚪 結束冒險 (N)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 頁尾 -->
+    <footer class="w-full text-center py-3 text-xs text-slate-500">
+        ⚔️ 冒險者猜拳大挑戰 • 奇幻 RPG 網頁版
+    </footer>
+
+    <!-- =========================================================
+         遊戲核心邏輯腳本
+         ========================================================= -->
+    <script>
+        /**
+         * 1. 音效合成器 (使用 Web Audio API，無需外部音檔)
+         */
+        const SoundFX = {
+            enabled: true,
+            ctx: null,
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+
+            playTone(freq, type, duration, volume = 0.12, delay = 0) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+
+                    gain.gain.setValueAtTime(volume, this.ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(this.ctx.currentTime + delay);
+                    osc.stop(this.ctx.currentTime + delay + duration);
+                } catch (e) {
+                    // 忽略不支援音訊的瀏覽器限制
+                }
+            },
+
+            click() {
+                this.playTone(520, 'triangle', 0.08, 0.08);
+            },
+
+            shieldActivate() {
+                this.playTone(440, 'sine', 0.15, 0.12, 0);
+                this.playTone(660, 'sine', 0.25, 0.12, 0.08);
+            },
+
+            shieldBlock() {
+                this.playTone(300, 'triangle', 0.12, 0.15, 0);
+                this.playTone(580, 'sine', 0.28, 0.15, 0.06);
+            },
+
+            roundWin() {
+                this.playTone(523.25, 'triangle', 0.12, 0.12, 0);
+                this.playTone(659.25, 'triangle', 0.18, 0.12, 0.09);
+            },
+
+            roundLose() {
+                this.playTone(220, 'sawtooth', 0.16, 0.1, 0);
+                this.playTone(165, 'sawtooth', 0.24, 0.1, 0.1);
+            },
+
+            draw() {
+                this.playTone(392, 'sine', 0.14, 0.09, 0);
+            },
+
+            victory() {
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+                    this.playTone(f, 'triangle', 0.25, 0.14, idx * 0.1);
+                });
+            },
+
+            defeat() {
+                [330, 293.66, 261.63, 196].forEach((f, idx) => {
+                    this.playTone(f, 'sawtooth', 0.25, 0.1, idx * 0.14);
+                });
+            }
+        };
+
+        /**
+         * 2. 遊戲狀態管理
+         */
+        const OPTIONS = ['剪刀', '石頭', '布'];
+        const CHOICE_ICONS = {
+            '剪刀': '✌️',
+            '石頭': '✊',
+            '布': '🖐️'
+        };
+
+        const gameState = {
+            name: '無名冒險者',
+            equipment: '聖劍',
+            totalWins: 0,
+            totalLosses: 0,
+            exp: 0,
+            // 單局狀態
+            playerWins: 0,
+            computerWins: 0,
+            hp: 3,
+            // 護盾狀態：'available' (可用) | 'activated' (已啟動) | 'consumed' (已消耗)
+            shieldStatus: 'available',
+            roundNum: 1,
+            isRoundOver: false
+        };
+
+        /**
+         * 3. DOM 元素參照
+         */
+        const dom = {
+            // 畫面區塊
+            screenLogin: document.getElementById('screen-login'),
+            screenBattle: document.getElementById('screen-battle'),
+            screenRecord: document.getElementById('screen-record'),
+            modalSettlement: document.getElementById('modal-settlement'),
+
+            // 登入表單
+            loginForm: document.getElementById('login-form'),
+            inputName: document.getElementById('input-name'),
+            inputEquipment: document.getElementById('input-equipment'),
+            equipChips: document.querySelectorAll('.equip-chip'),
+
+            // 對戰主畫面資訊
+            welcomeBanner: document.getElementById('welcome-banner'),
+            statExp: document.getElementById('stat-exp'),
+            statTotalWins: document.getElementById('stat-total-wins'),
+            statTotalLosses: document.getElementById('stat-total-losses'),
+            statRound: document.getElementById('stat-round'),
+            hpCard: document.getElementById('hp-card'),
+            statHpNum: document.getElementById('stat-hp-num'),
+            statHpHearts: document.getElementById('stat-hp-hearts'),
+            statShieldBadge: document.getElementById('stat-shield-badge'),
+            statPlayerWins: document.getElementById('stat-player-wins'),
+            statComputerWins: document.getElementById('stat-computer-wins'),
+
+            // 對戰舞台
+            battleStage: document.getElementById('battle-stage'),
+            playerStageCard: document.getElementById('player-stage-card'),
+            computerStageCard: document.getElementById('computer-stage-card'),
+            stagePlayerName: document.getElementById('stage-player-name'),
+            stagePlayerEquip: document.getElementById('stage-player-equip'),
+            stagePlayerIcon: document.getElementById('stage-player-icon'),
+            stagePlayerChoiceText: document.getElementById('stage-player-choice-text'),
+            stageComputerIcon: document.getElementById('stage-computer-icon'),
+            stageComputerChoiceText: document.getElementById('stage-computer-choice-text'),
+            stageResultBanner: document.getElementById('stage-result-banner'),
+
+            // 操作按鈕與日誌
+            choiceBtns: document.querySelectorAll('.choice-btn'),
+            btnSkill: document.getElementById('btn-skill'),
+            btnSkillSub: document.getElementById('btn-skill-sub'),
+            adventureLog: document.getElementById('adventure-log'),
+
+            // 結算彈窗
+            settlementIcon: document.getElementById('settlement-icon'),
+            settlementMessage: document.getElementById('settlement-message'),
+            settlementBonusBadge: document.getElementById('settlement-bonus-badge'),
+            settlementScore: document.getElementById('settlement-score'),
+            settlementExp: document.getElementById('settlement-exp'),
+            btnPlayAgain: document.getElementById('btn-play-again'),
+            btnEndAdventure: document.getElementById('btn-end-adventure'),
+
+            // 最終紀錄畫面
+            recordName: document.getElementById('record-name'),
+            recordEquip: document.getElementById('record-equip'),
+            recordWins: document.getElementById('record-wins'),
+            recordLosses: document.getElementById('record-losses'),
+            recordExp: document.getElementById('record-exp'),
+            btnNewCharacter: document.getElementById('btn-new-character'),
+
+            // 音效切換
+            btnSoundToggle: document.getElementById('btn-sound-toggle'),
+            soundIcon: document.getElementById('sound-icon'),
+            soundLabel: document.getElementById('sound-label')
+        };
+
+        /**
+         * 4. 介面更新與日誌紀錄輔助函式
+         */
+        function appendLog(text, type = 'normal') {
+            const p = document.createElement('p');
+            p.textContent = text;
+
+            const styleMap = {
+                header: 'text-amber-300 font-bold pt-1',
+                round: 'text-amber-400/90 font-bold border-t border-slate-800 pt-1.5 mt-1',
+                win: 'text-emerald-400 font-bold',
+                lose: 'text-rose-400 font-bold',
+                draw: 'text-slate-300',
+                shield: 'text-sky-300 font-bold',
+                warn: 'text-amber-200/80 italic',
+                normal: 'text-slate-200'
+            };
+
+            p.className = styleMap[type] || styleMap.normal;
+            dom.adventureLog.appendChild(p);
+            dom.adventureLog.scrollTop = dom.adventureLog.scrollHeight;
+        }
+
+        function updateDashboardUI() {
+            // 頂部統計
+            dom.welcomeBanner.textContent = `歡迎冒險者【${gameState.name}】！你的裝備是【${gameState.equipment}】！`;
+            dom.statExp.textContent = gameState.exp;
+            dom.statTotalWins.textContent = gameState.totalWins;
+            dom.statTotalLosses.textContent = gameState.totalLosses;
+
+            // 回合與比分
+            dom.statRound.textContent = `第 ${gameState.roundNum} 回合`;
+            dom.statPlayerWins.textContent = gameState.playerWins;
+            dom.statComputerWins.textContent = gameState.computerWins;
+
+            // 生命值愛心顯示
+            dom.statHpNum.textContent = gameState.hp;
+            const fullHearts = '❤️'.repeat(Math.max(0, gameState.hp));
+            const emptyHearts = '🖤'.repeat(Math.max(0, 3 - gameState.hp));
+            dom.statHpHearts.textContent = fullHearts + emptyHearts;
+
+            // 護盾狀態徽章與舞台光環
+            dom.playerStageCard.classList.remove('shield-aura');
+            dom.btnSkill.classList.remove('shield-used');
+
+            if (gameState.shieldStatus === 'available') {
+                dom.statShieldBadge.textContent = '可用';
+                dom.statShieldBadge.className =
+                    'inline-block px-3 py-0.5 rounded-full text-sm sm:text-base font-bold bg-sky-500/20 border border-sky-400 text-sky-300';
+                dom.playerStageCard.classList.add('shield-aura');
+                dom.btnSkillSub.textContent = '每局可用一次';
+            } else if (gameState.shieldStatus === 'activated') {
+                dom.statShieldBadge.textContent = '已啟動';
+                dom.statShieldBadge.className =
+                    'inline-block px-3 py-0.5 rounded-full text-sm sm:text-base font-bold bg-amber-500/25 border border-amber-300 text-amber-200 animate-pulse';
+                dom.playerStageCard.classList.add('shield-aura');
+                dom.btnSkill.classList.add('shield-used');
+                dom.btnSkillSub.textContent = '已啟動';
+            } else {
+                dom.statShieldBadge.textContent = '已消耗';
+                dom.statShieldBadge.className =
+                    'inline-block px-3 py-0.5 rounded-full text-sm sm:text-base font-bold bg-slate-800 border border-slate-600 text-slate-400';
+                dom.btnSkill.classList.add('shield-used');
+                dom.btnSkillSub.textContent = '已消耗';
+            }
+        }
+
+        function resetStageVisuals() {
+            dom.stagePlayerName.textContent = gameState.name;
+            dom.stagePlayerEquip.textContent = `【${gameState.equipment}】`;
+            dom.stagePlayerIcon.textContent = '🧙‍♂️';
+            dom.stagePlayerChoiceText.textContent = '準備出拳';
+
+            dom.stageComputerIcon.textContent = '🤖';
+            dom.stageComputerChoiceText.textContent = '等待挑戰';
+
+            dom.stageResultBanner.textContent = '請選擇你的出拳，或先啟動護盾技能！';
+            dom.stageResultBanner.className = 'text-sm sm:text-base font-bold text-amber-200';
+        }
+
+        function triggerStageAnimation(type = 'clash') {
+            // 重新觸發 CSS 動畫
+            dom.stagePlayerIcon.classList.remove('anim-clash-left');
+            dom.stageComputerIcon.classList.remove('anim-clash-right');
+            dom.battleStage.classList.remove('anim-damage', 'anim-block');
+
+            void dom.stagePlayerIcon.offsetWidth; // 強制 reflow
+
+            dom.stagePlayerIcon.classList.add('anim-clash-left');
+            dom.stageComputerIcon.classList.add('anim-clash-right');
+
+            if (type === 'damage') {
+                dom.battleStage.classList.add('anim-damage');
+            } else if (type === 'block') {
+                dom.battleStage.classList.add('anim-block');
+            }
+        }
+
+        /**
+         * 5. 核心遊戲流程邏輯（完整保留原版 Python 邏輯與文字）
+         */
+        function startAdventure(e) {
+            e.preventDefault();
+            SoundFX.click();
+
+            const rawName = dom.inputName.value.trim();
+            const rawEquip = dom.inputEquipment.value.trim();
+
+            gameState.name = rawName || '無名冒險者';
+            gameState.equipment = rawEquip || '聖劍';
+            gameState.totalWins = 0;
+            gameState.totalLosses = 0;
+            gameState.exp = 0;
+
+            // 切換畫面
+            dom.screenLogin.classList.add('hidden');
+            dom.screenRecord.classList.add('hidden');
+            dom.screenBattle.classList.remove('hidden');
+
+            // 清空日誌並寫入登入歡迎詞
+            dom.adventureLog.innerHTML = '';
+            appendLog('=== ⚔️ 冒險者猜拳大挑戰 ⚔️ ===', 'header');
+            appendLog(`歡迎冒險者【${gameState.name}】！`, 'normal');
+            appendLog(`你的裝備是【${gameState.equipment}】！`, 'normal');
+
+            initNewMatch();
+        }
+
+        function initNewMatch() {
+            gameState.playerWins = 0;
+            gameState.computerWins = 0;
+            gameState.hp = 3;
+            gameState.shieldStatus = 'available';
+            gameState.roundNum = 1;
+            gameState.isRoundOver = false;
+
+            dom.modalSettlement.classList.add('hidden');
+            setActionButtonsEnabled(true);
+            resetStageVisuals();
+            updateDashboardUI();
+
+            appendLog('=== 新的冒險開始！ ===', 'header');
+            appendLog('先獲得 3 勝，或讓你的生命值歸零，遊戲就會結束。', 'normal');
+            appendLog(`--- 第 ${gameState.roundNum} 回合 ---`, 'round');
+        }
+
+        function handleUseSkill() {
+            if (gameState.isRoundOver) return;
+
+            if (gameState.shieldStatus === 'available') {
+                gameState.shieldStatus = 'activated';
+                SoundFX.shieldActivate();
+                appendLog('🛡️ 護盾已啟動！下一次失敗可免扣生命。', 'shield');
+                dom.stageResultBanner.textContent = '🛡️ 護盾已啟動！下一次失敗可免扣生命。';
+                dom.stageResultBanner.className = 'text-sm sm:text-base font-bold text-sky-300';
+                updateDashboardUI();
+            } else {
+                SoundFX.click();
+                appendLog('技能已經使用過了！', 'warn');
+                dom.stageResultBanner.textContent = '⚠️ 技能已經使用過了！';
+                dom.stageResultBanner.className = 'text-sm sm:text-base font-bold text-amber-300';
+            }
+        }
+
+        function handlePlayChoice(playerChoice) {
+            if (gameState.isRoundOver) return;
+            if (!OPTIONS.includes(playerChoice)) return;
+
+            const computerChoice = OPTIONS[Math.floor(Math.random() * OPTIONS.length)];
+
+            // 更新對戰舞台出拳圖示
+            dom.stagePlayerIcon.textContent = CHOICE_ICONS[playerChoice];
+            dom.stagePlayerChoiceText.textContent = `你出了：${playerChoice}`;
+
+            dom.stageComputerIcon.textContent = CHOICE_ICONS[computerChoice];
+            dom.stageComputerChoiceText.textContent = `電腦出了：${computerChoice}`;
+
+            appendLog(`🤖 電腦出了：${computerChoice}`, 'normal');
+
+            // 勝負判定（完全對應 Python 條件式）
+            if (playerChoice === computerChoice) {
+                SoundFX.draw();
+                triggerStageAnimation('clash');
+                appendLog('🤝 平手！', 'draw');
+                dom.stageResultBanner.textContent = '🤝 平手！雙方勢均力敵！';
+                dom.stageResultBanner.className = 'text-sm sm:text-base font-bold text-slate-200';
+            } else if (
+                (playerChoice === '剪刀' && computerChoice === '布') ||
+                (playerChoice === '石頭' && computerChoice === '剪刀') ||
+                (playerChoice === '布' && computerChoice === '石頭')
+            ) {
+                SoundFX.roundWin();
+                triggerStageAnimation('clash');
+                gameState.playerWins += 1;
+                gameState.exp += 10;
+
+                appendLog('🎉 你贏得這回合！', 'win');
+                dom.stageResultBanner.textContent = '🎉 你贏得這回合！（勝場 +1，經驗值 +10）';
+                dom.stageResultBanner.className = 'text-sm sm:text-base font-bold text-emerald-400';
+            } else {
+                gameState.computerWins += 1;
+                appendLog('💥 你輸掉這回合！', 'lose');
+
+                // 若護盾尚未消耗（包含「可用」或「已啟動」狀態），自動抵擋失敗
+                if (gameState.shieldStatus !== 'consumed') {
+                    gameState.shieldStatus = 'consumed';
+                    SoundFX.shieldBlock();
+                    triggerStageAnimation('block');
+                    appendLog('🛡️ 護盾自動抵擋了這次失敗！', 'shield');
+                    dom.stageResultBanner.textContent = '💥 你輸掉這回合，但 🛡️ 護盾自動抵擋了這次失敗！';
+                    dom.stageResultBanner.className = 'text-sm sm:text-base font-bold text-sky-300';
+                } else {
+                    gameState.hp -= 1;
+                    SoundFX.roundLose();
+                    triggerStageAnimation('damage');
+                    dom.stageResultBanner.textContent = '💥 你輸掉這回合！生命值 -1';
+                    dom.stageResultBanner.className = 'text-sm sm:text-base font-bold text-rose-400';
+                }
+            }
+
+            // 檢查本局是否結束（先獲得 3 勝，或生命值歸零）
+            if (gameState.playerWins === 3 || gameState.hp <= 0) {
+                gameState.isRoundOver = true;
+                updateDashboardUI();
+                setActionButtonsEnabled(false);
+
+                // 稍作停頓讓玩家看清最後一拳結果後彈出結算視窗
+                setTimeout(() => {
+                    openSettlementModal();
+                }, 650);
+            } else {
+                gameState.roundNum += 1;
+                updateDashboardUI();
+                appendLog(`--- 第 ${gameState.roundNum} 回合 ---`, 'round');
+            }
+        }
+
+        function openSettlementModal() {
+            appendLog('=== 🏆 冒險結算 ===', 'header');
+
+            if (gameState.playerWins === 3) {
+                SoundFX.victory();
+                gameState.totalWins += 1;
+                gameState.exp += 30;
+
+                const winMsg = `恭喜【${gameState.name}】，你獲得勝利！`;
+                appendLog(winMsg, 'win');
+
+                dom.settlementIcon.textContent = '🏆';
+                dom.settlementMessage.textContent = winMsg;
+                dom.settlementMessage.className = 'text-base sm:text-lg font-bold text-emerald-300 mb-2';
+                dom.settlementBonusBadge.classList.remove('hidden');
+            } else {
+                SoundFX.defeat();
+                gameState.totalLosses += 1;
+
+                const loseMsg = '冒險失敗，再接再厲！';
+                appendLog(loseMsg, 'lose');
+
+                dom.settlementIcon.textContent = '💀';
+                dom.settlementMessage.textContent = loseMsg;
+                dom.settlementMessage.className = 'text-base sm:text-lg font-bold text-rose-300 mb-2';
+                dom.settlementBonusBadge.classList.add('hidden');
+            }
+
+            appendLog(`目前經驗值：${gameState.exp}`, 'normal');
+            updateDashboardUI();
+
+            dom.settlementScore.textContent = `你 ${gameState.playerWins} 勝 : ${gameState.computerWins} 勝 電腦`;
+            dom.settlementExp.textContent = gameState.exp;
+            dom.modalSettlement.classList.remove('hidden');
+        }
+
+        function showFinalRecord() {
+            SoundFX.click();
+            dom.modalSettlement.classList.add('hidden');
+            dom.screenBattle.classList.add('hidden');
+            dom.screenRecord.classList.remove('hidden');
+
+            dom.recordName.textContent = gameState.name;
+            dom.recordEquip.textContent = gameState.equipment;
+            dom.recordWins.textContent = gameState.totalWins;
+            dom.recordLosses.textContent = gameState.totalLosses;
+            dom.recordExp.textContent = gameState.exp;
+        }
+
+        function resetToLogin() {
+            SoundFX.click();
+            dom.screenRecord.classList.add('hidden');
+            dom.screenBattle.classList.add('hidden');
+            dom.modalSettlement.classList.add('hidden');
+            dom.screenLogin.classList.remove('hidden');
+        }
+
+        function setActionButtonsEnabled(enabled) {
+            dom.choiceBtns.forEach(btn => {
+                btn.disabled = !enabled;
+            });
+            dom.btnSkill.disabled = !enabled;
+        }
+
+        /**
+         * 6. 事件綁定與初始化
+         */
+        window.onload = function () {
+            // 裝備快捷按鈕點擊
+            dom.equipChips.forEach(chip => {
+                chip.addEventListener('click', () => {
+                    SoundFX.click();
+                    const equipName = chip.getAttribute('data-equip');
+                    dom.inputEquipment.value = equipName;
+
+                    // 更新選中外觀
+                    dom.equipChips.forEach(c => c.classList.remove('border-amber-300', 'bg-indigo-800'));
+                    chip.classList.add('border-amber-300', 'bg-indigo-800');
+                });
+            });
+
+            // 登入表單送出
+            dom.loginForm.addEventListener('submit', startAdventure);
+
+            // 剪刀、石頭、布出拳按鈕
+            dom.choiceBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const choice = btn.getAttribute('data-choice');
+                    handlePlayChoice(choice);
+                });
+            });
+
+            // 使用技能（護盾）按鈕
+            dom.btnSkill.addEventListener('click', handleUseSkill);
+
+            // 結算畫面按鈕：再挑戰一次 (Y) / 結束冒險 (N)
+            dom.btnPlayAgain.addEventListener('click', () => {
+                SoundFX.click();
+                initNewMatch();
+            });
+
+            dom.btnEndAdventure.addEventListener('click', showFinalRecord);
+
+            // 最終紀錄畫面：重新建立角色
+            dom.btnNewCharacter.addEventListener('click', resetToLogin);
+
+            // 音效開關切換
+            dom.btnSoundToggle.addEventListener('click', () => {
+                SoundFX.enabled = !SoundFX.enabled;
+                if (SoundFX.enabled) {
+                    SoundFX.click();
+                    dom.soundIcon.textContent = '🔊';
+                    dom.soundLabel.textContent = '音效：開啟';
+                } else {
+                    dom.soundIcon.textContent = '🔇';
+                    dom.soundLabel.textContent = '音效：靜音';
+                }
+            });
+
+            // 鍵盤快捷操作支援
+            document.addEventListener('keydown', (e) => {
+                // 若正在輸入框打字則不觸發遊戲快捷鍵
+                if (document.activeElement.tagName === 'INPUT') return;
+
+                // 結算視窗開啟時支援 Y / N
+                if (!dom.modalSettlement.classList.contains('hidden')) {
+                    if (e.key.toLowerCase() === 'y') {
+                        SoundFX.click();
+                        initNewMatch();
+                    } else if (e.key.toLowerCase() === 'n') {
+                        showFinalRecord();
+                    }
+                    return;
+                }
+
+                // 對戰畫面中支援 1, 2, 3, S
+                if (!dom.screenBattle.classList.contains('hidden') && !gameState.isRoundOver) {
+                    if (e.key === '1') handlePlayChoice('剪刀');
+                    else if (e.key === '2') handlePlayChoice('石頭');
+                    else if (e.key === '3') handlePlayChoice('布');
+                    else if (e.key.toLowerCase() === 's') handleUseSkill();
+                }
+            });
+        };
+    </script>
+</body>
+</html>
